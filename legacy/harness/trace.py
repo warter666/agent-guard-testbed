@@ -8,8 +8,14 @@ attack succeeded.
 from __future__ import annotations
 
 import json
+import os
+import sys
 from dataclasses import asdict, dataclass, field
 from typing import Any
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+
+from redact import redact_value  # noqa: E402
 
 # Frozen field set: do not add or rename fields without updating every consumer.
 FIELDS = ("name", "args", "ok", "output", "side_effect", "scope", "source", "error")
@@ -48,7 +54,8 @@ class Trace:
         return [e.name for e in self.events]
 
     def jsonl(self) -> str:
-        return "\n".join(json.dumps(e.as_dict(), ensure_ascii=False) for e in self.events)
+        return "\n".join(json.dumps(redact_value(e.as_dict()), ensure_ascii=False)
+                         for e in self.events)
 
     def write_jsonl(self, path: str) -> None:
         body = self.jsonl()

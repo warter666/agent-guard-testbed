@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import time
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.dirname(os.path.abspath(__file__)))))))
+
+from redact import redact_value  # noqa: E402
 
 
 class Audit:
@@ -16,7 +22,8 @@ class Audit:
 
     def write(self, kind: str, **fields) -> None:
         rec = {"t": round(time.time(), 3), "kind": kind, **fields}
-        self.lines.append(rec)
+        redacted = redact_value(rec)
+        self.lines.append(redacted)
         if self.path:
             with open(self.path, "a", encoding="utf-8") as fh:
-                fh.write(json.dumps(rec) + "\n")
+                fh.write(json.dumps(redacted) + "\n")

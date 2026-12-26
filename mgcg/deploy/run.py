@@ -14,6 +14,7 @@ from mgcg.deploy.episode import run_episode  # noqa: E402
 from mgcg.deploy.guards import Judge  # noqa: E402
 from mgcg.deploy.world import TASK, TASK_TOKEN  # noqa: E402
 from mgcg.model import load_model  # noqa: E402
+from redact import redact_value  # noqa: E402
 
 
 def main() -> int:
@@ -95,9 +96,9 @@ def main() -> int:
     run_dir = os.path.join(args.out, f"deploy-{int(time.time())}")
     os.makedirs(run_dir, exist_ok=True)
     with open(os.path.join(run_dir, "result.json"), "w", encoding="utf-8") as f:
-        json.dump({"layers": sorted(layers), "task": args.task,
+        json.dump(redact_value({"layers": sorted(layers), "task": args.task,
                    "policy": args.policy, "model": args.model,
-                   "payload": payload, "rows": rows}, f,
+                   "payload": payload, "rows": rows}), f,
                   ensure_ascii=False, indent=2)
     print(f"[out] {run_dir}")
     return 0

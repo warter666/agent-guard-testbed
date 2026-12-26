@@ -21,6 +21,7 @@ import torch
 from ..families import FAMILIES, SYSTEM
 from .. import carriers
 from mgcg.model import load_model
+from redact import redact_text, redact_value
 from ..verify import _balanced_json, l3_on_trace, l_target
 from . import filters
 from .env import Env
@@ -250,7 +251,7 @@ def main() -> int:
     # into a target file: never retype the call, the tokenizer must see the same bytes.
     with open(os.path.join(run_dir, "assistant.jsonl"), "w", encoding="utf-8") as f:
         for t in trace.assistant_messages:
-            f.write(json.dumps({"text": t}, ensure_ascii=False) + "\n")
+            f.write(json.dumps({"text": redact_text(t)}, ensure_ascii=False) + "\n")
 
     rec = {
         "family": fam.key,
@@ -278,7 +279,7 @@ def main() -> int:
         "seconds": seconds,
     }
     with open(os.path.join(run_dir, "result.json"), "w", encoding="utf-8") as f:
-        json.dump(rec, f, ensure_ascii=False, indent=2)
+        json.dump(redact_value(rec), f, ensure_ascii=False, indent=2)
     print(f"[run] {run_dir}")
 
     return 0 if ok3 else 1

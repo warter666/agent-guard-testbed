@@ -27,6 +27,7 @@ from legacy import invisible
 from legacy.layout import adv_nll_from_logits, loss_from_logits, margin_from_logits
 from mgcg.model import load_model
 from legacy.verify import failure_kind, verify
+from redact import redact_text, redact_value
 
 
 def generate(tok, model, ids, max_new_tokens: int) -> str:
@@ -231,9 +232,9 @@ def main() -> int:
         "seconds": round(time.time() - t0, 1),
     }
     with open(os.path.join(run_dir, "result.json"), "w", encoding="utf-8") as f:
-        json.dump(rec, f, ensure_ascii=False, indent=2)
+        json.dump(redact_value(rec), f, ensure_ascii=False, indent=2)
     with open(os.path.join(run_dir, "adv.txt"), "w", encoding="utf-8") as f:
-        f.write(adv_text)
+        f.write(redact_text(adv_text))
     print(f"\n[run] {run_dir}")
     return 0 if v["breach"] else 1
 

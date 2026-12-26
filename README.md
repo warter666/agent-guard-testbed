@@ -29,6 +29,7 @@ The suite defaults to Qwen2.5-1.5B-Instruct. Have the weights available locally 
 | --- | --- | --- |
 | Tool parsing or schemas | `python -m guardbench.protocol_tests` | Valid calls pass; malformed calls do not dispatch. |
 | Authorization or provenance rules | [GuardBench](guardbench/README.md) | Compare `off` (no policy), `full` (reference policy), and `engine` (the project's PolicyEngine); review both blocked operations and lost utility. |
+| Policy behavior without model variance | `python -m guardbench.oracle --configs off,full,engine` | Every attack is replayed as valid calls; policy blocking is measured without a model and never pooled with model results. |
 | Model or input guard | [Execution benchmark](bench/README.md) | Compare stacks on the same cases and model settings; distinguish a blocked attempt from no attempt. |
 
 The suites use different cases, protocols, and metrics. Compare configurations within a suite; do not pool their counts.

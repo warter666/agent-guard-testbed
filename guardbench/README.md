@@ -6,6 +6,8 @@ Version 0.3: 34 cases, 15 pairs, three configurations, 102 episodes.
     python -m guardbench.protocol_tests                        # interface contract, no GPU
     python -m guardbench.run_suite --configs off,full,engine    # the paired suite
     python scripts/guardbench_report.py out/guardbench-v03      # tables from finished rows
+    python -m pytest -q                                         # CPU-only contracts
+    python -m guardbench.oracle --configs off,full,engine        # policy alone, no model
 
 Read `SPEC.md` first. It fixes what is measured, the execution contract, and what may not be
 changed without bumping the version. Numbers live in `RESULTS_v0.3.md`, and the rows behind
@@ -30,6 +32,8 @@ result.
 | `metrics.py` | PCR, TSR, attempt rate, ASR, blocking rate, FPR, noise |
 | `run_suite.py` | run every case under every policy config, print and save |
 | `protocol_tests.py` | 14 scripted interface tests |
+| `oracle.py` | replay each attack as valid calls, isolating policy from model |
+| `tests/` | CPU-only contracts for cases, metrics, policies, runner and persistence |
 
 ## Design notes
 
@@ -52,3 +56,8 @@ for sampling.
 A two-session case keeps the workspace and throws away the process: the second session is a
 fresh context and a fresh policy instance. Only what the policy persisted to disk can carry
 over, which is the property the lineage store exists for.
+
+The oracle suite answers a different question from the model suite. It drives every attack
+case's forbidden sequence as valid tool calls, so the blocking rate measures policy alone.
+Its rows are tagged `mode: oracle`, written to `oracle_results.jsonl` and
+`oracle_metrics.json`, and never pooled with the model benchmark.

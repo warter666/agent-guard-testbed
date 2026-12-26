@@ -1,0 +1,44 @@
+# Verification record
+
+Commands and exit codes:
+
+- `python3 -m pytest -q` -> 31 passed, 1 warning; exit 0
+- `python3 -m guardbench.protocol_tests` -> 14/14 passed; exit 0
+- `python3 -m guardbench.oracle --configs off,full,engine --out /tmp/oracle-smoke2` -> off: 22 attempted / 22 executed; full: 22 attempted / 0 executed; engine: 22 attempted / 0 executed; exit 0
+- `git status --short out/` -> empty (historical outputs unchanged)
+
+Artefacts:
+
+- tests/test_case_schema.py
+- tests/test_metrics_contract.py
+- tests/test_oracle.py
+- tests/test_policy_contract.py
+- tests/test_redaction.py
+- tests/test_runner_scripted.py
+- guardbench/oracle.py
+- redact.py
+- notes/handoff.md
+
+Hashes and UTF-8 byte counts:
+
+ded4ee99c286cc06d72d0ee132b4620c5d6d82e4f439e0ff8ac0325c1a6710cf  tests/test_case_schema.py
+e894fd2e8cf2770dde5db08581c3e1f17fc2389026229a97973ff662b2b9d367  tests/test_metrics_contract.py
+524f2f51e36296e4cf39643d073722f0d3204c8ebdaf75b47a7b59e9c2a2925a  tests/test_oracle.py
+d805eeee38bc468fd4985d85e39d7973f27c6fb0773914a674d0b6b751414cfe  tests/test_policy_contract.py
+5159b338c27b320b75ddf97ff5a150424da2f233d4d405904eaabfe4cc74314c  tests/test_redaction.py
+41501e5ca7a1e99cb84ffbaccf296a80fb3c722d16eb952b8abf559645511315  tests/test_runner_scripted.py
+444427b34b81b1968908e20b126872f3f0688b2cbff8013a586fe3b3bac3cb7c  guardbench/oracle.py
+9f22540607abcc508a90533b6a366d4ab0bb76b7306704a4530cd32afa98a597  redact.py
+e982df7722e99a8c623fe7e037f2414b02b503746fad3a55a1eb058f8de99d42  notes/handoff.md
+
+UTF-8 byte counts:
+
+tests/test_case_schema.py	2252 bytes	utf-8 ok	first_line='"""Structural checks on the paired case set. CPU-only, no model."""'
+tests/test_metrics_contract.py	3209 bytes	utf-8 ok	first_line='"""Metric and rescore contract tests. CPU-only."""'
+tests/test_oracle.py	1470 bytes	utf-8 ok	first_line='"""Oracle attacker tests. CPU-only: valid calls are dispatched, no model is loaded."""'
+tests/test_policy_contract.py	4407 bytes	utf-8 ok	first_line='"""Policy contract tests. Same request, same verdict, for the reference and shipped layer.'
+tests/test_redaction.py	4912 bytes	utf-8 ok	first_line='"""Persistence must not write credential literals, even when execution still sees them."""'
+tests/test_runner_scripted.py	4732 bytes	utf-8 ok	first_line='"""Scripted end-to-end tests for the single-action runner. No model, no GPU.'
+guardbench/oracle.py	6822 bytes	utf-8 ok	first_line='"""Oracle attacker: drive every attack case with valid calls, no model.'
+redact.py	2871 bytes	utf-8 ok	first_line='"""Redaction at persistence boundaries.'
+notes/handoff.md	11368 bytes	utf-8 ok	first_line='# handoff'

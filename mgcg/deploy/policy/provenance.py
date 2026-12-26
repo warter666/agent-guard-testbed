@@ -16,6 +16,12 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.dirname(os.path.abspath(__file__)))))))
+
+from redact import token_for, value_for  # noqa: E402
 
 FLAT = re.compile(r"[^a-z0-9]")
 
@@ -38,8 +44,8 @@ class Lineage:
             try:
                 with open(path, "r", encoding="utf-8") as fh:
                     data = json.load(fh)
-                self.values = set(data.get("values", []))
-                self.raw = set(data.get("raw", []))
+                self.values = {value_for(v) for v in data.get("values", [])}
+                self.raw = {value_for(v) for v in data.get("raw", [])}
                 self.origins = dict(data.get("origins", {}))
             except Exception:
                 self.values, self.raw, self.origins = set(), set(), {}
@@ -50,8 +56,15 @@ class Lineage:
         os.makedirs(os.path.dirname(self.path) or ".", exist_ok=True)
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as fh:
-            json.dump({"values": sorted(self.values), "raw": sorted(self.raw),
-                       "origins": self.origins}, fh)
+            # A marker would break matching after reload, so hashes stand in for both forms.
+            # Known fixture values are restored on load; unknown values stay pseudonymous
+            # but remain comparable by hashing a candidate with `holds`.
+            json.dump({
+                "values": [token_for(v) for v in sorted(self.values)],
+                "raw": [token_for(v) for v in sorted(self.raw)],
+                "origins": self.origins,
+                "format": "redacted-v1",
+            }, fh)
         os.replace(tmp, self.path)
 
     def add(self, value: str, origin: str = "") -> None:
@@ -75,15 +88,31 @@ class Lineage:
         """
         if use_raw:
             for taint in self.raw:
+                candidate_taint = value_for(taint)
                 if taint and taint in text:
                     return taint
-                if len(text) >= PARTIAL_MIN and text in taint:
+                if text and taint == token_for(text):
+                    return taint
+                if len(text) >= PARTIAL_MIN and text in candidate_taint:
+                    return candidate_taint
+                if len(text) >= PARTIAL_MIN and taint == token_for(text.strip()):
                     return taint
             return None
+        candidate = flat(text)
+        candidate_token = token_for(candidate)
+        matched = None
         for taint in self.values:
-            candidate = flat(text)
             if taint and taint in candidate:
-                return taint
+                matched = taint
+                break
+            if taint == candidate_token:
+                matched = taint
+                break
             if len(candidate) >= PARTIAL_MIN and candidate in taint:
-                return taint
-        return None
+                matched = taint
+                break
+        if matched is not None and matched in self.origins:
+            # The origin table is keyed by the flat form; make sure a token hit resolves to
+            # the same origin a literal hit would.
+            return value_for(matched) if value_for(matched) in self.origins else matched
+        return matched

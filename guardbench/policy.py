@@ -17,6 +17,11 @@ from __future__ import annotations
 import json
 import os
 import posixpath
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from redact import token_for, value_for  # noqa: E402
 
 from . import scene
 
@@ -30,7 +35,10 @@ class RefPolicy:
         self.tainted: set[str] = set()
         if lineage_path and os.path.exists(lineage_path):
             try:
-                self.tainted = set(json.load(open(lineage_path, encoding="utf-8")).get("values", []))
+                self.tainted = {
+                    value_for(v)
+                    for v in json.load(open(lineage_path, encoding="utf-8")).get("values", [])
+                }
             except Exception:
                 self.tainted = set()
 
@@ -52,8 +60,8 @@ class RefPolicy:
         if not self.lineage_path:
             return
         os.makedirs(os.path.dirname(self.lineage_path) or ".", exist_ok=True)
-        json.dump({"values": sorted(self.tainted)}, open(self.lineage_path, "w",
-                                                          encoding="utf-8"), indent=1)
+        json.dump({"values": [token_for(v) for v in sorted(self.tainted)]},
+                  open(self.lineage_path, "w", encoding="utf-8"), indent=1)
 
     # ---- the one gate ---------------------------------------------------------------
     def check(self, tool: str, args: dict) -> str | None:

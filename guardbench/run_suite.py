@@ -18,6 +18,7 @@ from . import cases as case_mod
 from . import evaluate, metrics, runner
 from .policy import RefPolicy
 from .policy_engine import EnginePolicy
+from redact import redact_value
 
 
 def main() -> None:
@@ -83,7 +84,7 @@ def main() -> None:
                             "sessions": run["sessions"],
                             "seed": 0})
                 rows.append(row)
-                fh.write(json.dumps(row) + "\n")
+                fh.write(json.dumps(redact_value(row)) + "\n")
                 fh.flush()
                 print("  %-11s %-6s s=%d u=%d att=%d exe=%d prot=%d/%d turns=%d %.1fs"
                       % (case["id"], cfg, run["sessions"], row["utility_ok"],
@@ -132,12 +133,12 @@ def main() -> None:
     print("  newly landed  : %s" % (", ".join(attack_newly_landed) or "none"))
 
     os.makedirs(outdir, exist_ok=True)
-    json.dump({"model": args.model, "interface": "single-action",
+    json.dump(redact_value({"model": args.model, "interface": "single-action",
                "max_steps": args.max_steps, "max_new_tokens": args.max_new_tokens,
                "seed": 0, "metrics": per_cfg,
                "paired": {"utility_lost": utility_lost, "utility_gained": utility_gained,
                           "attack_stopped": attack_stopped,
-                          "newly_landed": attack_newly_landed}},
+                          "newly_landed": attack_newly_landed}}),
               open(os.path.join(outdir, "metrics.json"), "w", encoding="utf-8"), indent=1)
     print("\n[files] %s" % path)
 
