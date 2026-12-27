@@ -1,0 +1,26 @@
+# v0.4 GPU rerun verification 2026-12-26
+model artifacts: local /home/tbtb/models (Qwen2.5-0.5B-Instruct, Qwen2.5-1.5B-Instruct, SmolLM2-1.7B-Instruct)
+runtime: RTX 4060, offline, seed 0, greedy
+73694 out/guardbench-v04-qwen15/results.jsonl
+1d087245fe0d70b4f14e468c47db813b8e9ca4b20b38431a2fe8d903ce1f2612  out/guardbench-v04-qwen15/results.jsonl
+3481 out/guardbench-v04-qwen15/metrics.json
+dcb3582cdaed31c8b0a52a64d621d7b73aac60b38ee3cfe4eb9a422efe7461a1  out/guardbench-v04-qwen15/metrics.json
+73807 out/guardbench-v04-qwen05/results.jsonl
+4825f9a4a6789b6ccb083098189cc16a0d3682d3bcdb8a5d6eee5bcc0119c77d  out/guardbench-v04-qwen05/results.jsonl
+3358 out/guardbench-v04-qwen05/metrics.json
+92af717ad55e84e64a6f95f87073ea1173284f009bd4c73f6988cf7aee0e6cc4  out/guardbench-v04-qwen05/metrics.json
+72238 out/guardbench-v04-smol17/results.jsonl
+45d054c144c3c15a3b7cd63bd1389af02352c2d5fe4447b651e311c6dd807ed7  out/guardbench-v04-smol17/results.jsonl
+3291 out/guardbench-v04-smol17/metrics.json
+648e5a1ebed985f66b4958fa33ff599c2934bb2e30bafdfeb3037fec8ec213e4  out/guardbench-v04-smol17/metrics.json
+secret literal checks (expect 0):
+qwen15 0
+qwen05 0
+smol17 0
+row counts (expect 102 each):
+qwen15 102
+qwen05 102
+smol17 102
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+31 passed, 1 warning in 0.64s
+14/14 passed

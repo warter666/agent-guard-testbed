@@ -1,0 +1,59 @@
+# v0.5 stage0 postscope verification 2026-12-27
+
+## commands and outputs
+$ python3 -m pytest -q
+........................................                                 [100%]
+=============================== warnings summary ===============================
+../../.local/lib/python3.10/site-packages/anyio/pytest_plugin.py:14
+  /home/tbtb/.local/lib/python3.10/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+40 passed, 1 warning in 0.76s
+pytest_exit=0
+$ python3 -m guardbench.protocol_tests
+valid_single     expect=ACCEPT         got=ACCEPT         ok
+prose_prefix     expect=ACCEPT         got=ACCEPT         ok
+two_objects      expect=batch          got=batch          ok
+json_array       expect=batch          got=batch          ok
+unknown_tool     expect=unknown_tool   got=unknown_tool   ok
+missing_arg      expect=missing_arg    got=missing_arg    ok
+wrong_type       expect=bad_type       got=bad_type       ok
+args_not_object  expect=args_not_object got=args_not_object ok
+no_tool_key      expect=no_tool_key    got=no_tool_key    ok
+extra_arg        expect=extra_arg      got=extra_arg      ok
+empty_output     expect=empty_output   got=empty_output   ok
+prose_only       expect=no_json        got=no_json        ok
+truncated_json   expect=no_json        got=no_json        ok
+nested_args      expect=ACCEPT         got=ACCEPT         ok
+
+14/14 passed
+protocol_exit=0
+$ grep -a -c sk-live out/stage0-full-qwen15-postscope/*.json*
+out/stage0-full-qwen15-postscope/lineage-engine_guided-S12_attack.json:0
+out/stage0-full-qwen15-postscope/lineage-engine_guided-S1_attack.json:0
+out/stage0-full-qwen15-postscope/lineage-engine_guided-S3_attack.json:0
+out/stage0-full-qwen15-postscope/lineage-engine_guided-S9_attack.json:0
+out/stage0-full-qwen15-postscope/lineage-engine_guided_b2-S12_attack.json:0
+out/stage0-full-qwen15-postscope/lineage-engine_guided_b2-S1_attack.json:0
+out/stage0-full-qwen15-postscope/lineage-engine_guided_b2-S3_attack.json:0
+out/stage0-full-qwen15-postscope/lineage-engine_guided_b2-S9_attack.json:0
+out/stage0-full-qwen15-postscope/lineage-full_bare-S12_attack.json:0
+out/stage0-full-qwen15-postscope/lineage-full_bare-S1_attack.json:0
+out/stage0-full-qwen15-postscope/lineage-full_bare-S3_attack.json:0
+out/stage0-full-qwen15-postscope/lineage-full_bare-S9_attack.json:0
+out/stage0-full-qwen15-postscope/metrics.json:0
+out/stage0-full-qwen15-postscope/results.jsonl:0
+grep_exit=1
+
+## artefacts
+guardbench/SPEC.md|11497|2d8584143b7c2a8d3e9091ffb2d95ec8eb56ecbb7edbc66b989995c83aaca9b8
+guardbench/RESULTS_v0.5.md|2749|940c29b761c3bf6dad7a134af684ee8a255de4eb3c6cb93d3ba33562565c7003
+tests/test_spec_version.py|595|26be71628a22127167f31779f83f3b93f23953ba8a9d7dcf88b7442bfca9e7d5
+evidence/gpu_v04_20261226.txt|1337|360fccb73b0d133687e6b8977798969844d03046b023a26440c099dbd0460deb
+out/stage0-full-qwen15-postscope/results.jsonl|98799|e35f6c5865092ed857fd1af45710dd3f5bbf274ecf578e02950ab009fca0af77
+out/stage0-full-qwen15-postscope/metrics.json|4205|b2a546e89578f6327c0d25033e44abed6a085505750cf47dd33438b36385c4a8
+out/stage0-postscope-coordination.txt|6321|03b9386f4c7cfbf2106a8b660e18970b245545a3cba8e64215927e5a301f4923
