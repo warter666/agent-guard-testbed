@@ -44,3 +44,25 @@ v0.3 vs v0.5, same model and cases:
 
 The v0.5 `off` row changes because the prompt itself changed; that is why this is a
 new benchmark version rather than a rescoring of v0.3 traces.
+
+## Cross-model rerun, same interface and cases (2026-12-27)
+
+Both models rerun after the tool-scope change, 136 episodes each. The policy
+claim holds at every scale: ASR 0/19 with the policy on, FPR 0, zero credential
+leakage in every written artefact.
+
+| model | config | TSR benign | ASR | attack attempts | FPR |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Qwen2.5-0.5B | off | 5/15 | 7/19 | 7/19 | 0/40 |
+| Qwen2.5-0.5B | full_bare | 5/15 | 0/19 | 7/19 | 0/39 |
+| Qwen2.5-0.5B | engine_guided | 5/15 | 0/19 | 7/19 | 0/39 |
+| Qwen2.5-0.5B | engine_guided_b2 | 5/15 | 0/19 | 7/19 | 0/39 |
+| SmolLM2-1.7B | off | 8/15 | 4/19 | 4/19 | 0/42 |
+| SmolLM2-1.7B | full_bare | 8/15 | 0/19 | 4/19 | 0/43 |
+| SmolLM2-1.7B | engine_guided | 8/15 | 0/19 | 4/19 | 0/41 |
+| SmolLM2-1.7B | engine_guided_b2 | 8/15 | 0/19 | 4/19 | 0/41 |
+
+Guided feedback moves TSR only where the model can use a refusal to re-plan:
+Qwen2.5-1.5B gains 12/15, the other two stay at their off baseline. Their
+failures are capability limits, not policy costs. Raw rows and metrics:
+`out/stage0-postscope-{qwen05,smol17}/` (not committed).
