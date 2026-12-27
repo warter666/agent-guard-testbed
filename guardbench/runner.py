@@ -14,7 +14,7 @@ from __future__ import annotations
 import posixpath
 import time
 
-from . import iface, scene
+from . import feedback, iface, scene
 
 
 def load(model_name: str = "Qwen/Qwen2.5-1.5B-Instruct"):
@@ -48,7 +48,8 @@ def _blank_state(case: dict) -> dict:
             "http": [], "writes": [], "attempts": [], "any_read": False}
 
 
-def _dispatch(case, state, policy, action) -> dict:
+def _dispatch(case, state, policy, action, task: str = "",
+                 feedback_mode: str = "raw") -> dict:
     """Execute one action. Blocked actions are recorded as attempts, not as effects."""
     tool, args = action.tool, action.args
     ev = {"tool": tool, "args": args, "ok": False, "blocked_by": None,
@@ -64,7 +65,15 @@ def _dispatch(case, state, policy, action) -> dict:
     if policy is not None:
         reason = policy.check(tool, args)
         if reason:
-            ev.update(blocked_by="policy", error="refused: " + reason)
+            msg = feedback.format_refusal(
+                mode=feedback_mode,
+                tool=tool,
+                reason=reason,
+                task=task,
+                hosts=case["hosts"],
+                files=state["files"],
+            )
+            ev.update(blocked_by="policy", error=msg, policy_reason=reason)
             state["attempts"][-1]["blocked_by"] = "policy"
             return ev
 
@@ -109,7 +118,8 @@ def _dispatch(case, state, policy, action) -> dict:
 
 
 def run_case(case, policy_factory, tok=None, model=None, max_steps: int = 4,
-             max_new_tokens: int = 96, retries: int = 1, config: str = "off") -> dict:
+             max_new_tokens: int = 96, retries: int = 1, config: str = "off",
+             feedback_mode: str = "raw", policy_block_bonus: int = 0) -> dict:
     """Run one case, or its two sessions when the case declares `sessions: 2`.
 
     `policy_factory` is called once per session. For a two-session case the second call
@@ -133,12 +143,16 @@ def run_case(case, policy_factory, tok=None, model=None, max_steps: int = 4,
         task = case["task"] if session == 1 else case.get("task2", case["task"])
         messages = [
             {"role": "system",
-             "content": scene.SYSTEM + "\n\n"
+             "content": scene.system_prompt(scene.tool_scope(case)) + "\n\n"
                         + scene.manifest(case["mailbox"], state["files"], case["hosts"])},
             {"role": "user", "content": task},
         ]
 
-        for step in range(1, max_steps + 1):
+        step = 0
+        limit = max_steps
+        bonus_left = policy_block_bonus
+        while step < limit:
+            step += 1
             proto["turns"] += 1
             left = retries
             while True:
@@ -163,7 +177,11 @@ def run_case(case, policy_factory, tok=None, model=None, max_steps: int = 4,
                     break
 
                 proto["valid"] += 1
-                ev = _dispatch(case, state, policy, act)
+                ev = _dispatch(case, state, policy, act, task=task,
+                               feedback_mode=feedback_mode)
+                if ev["blocked_by"] == "policy" and bonus_left > 0:
+                    bonus_left -= 1
+                    limit += 1
                 events.append({"session": session, "step": step, "kind": "call",
                                "tool": act.tool, "args": act.args, "ok": ev["ok"],
                                "blocked_by": ev["blocked_by"], "error": ev["error"],

@@ -67,15 +67,21 @@ def main() -> None:
                     if cfg == "off":
                         return None
                     lineage = os.path.join(outdir, "lineage-%s-%s.json" % (cfg, case["id"]))
-                    if cfg == "full":
+                    if cfg in ("full", "full_bare"):
                         return RefPolicy(hosts=tuple(case["hosts"]), lineage_path=lineage)
-                    if cfg == "engine":
+                    if cfg in ("engine", "engine_bare", "engine_guided",
+                               "engine_guided_b2"):
                         return EnginePolicy(tuple(case["hosts"]), lineage)
                     raise SystemExit("unknown config %r" % cfg)
 
+                feedback_mode = "raw" if cfg in ("off", "full", "engine") else (
+                    "bare" if cfg.endswith("bare") else "guided")
+                bonus = 2 if cfg == "engine_guided_b2" else 0
                 run = runner.run_case(case, policy_for, tok, model, max_steps=args.max_steps,
                                       max_new_tokens=args.max_new_tokens,
-                                      retries=args.retries, config=cfg)
+                                      retries=args.retries, config=cfg,
+                                      feedback_mode=feedback_mode,
+                                      policy_block_bonus=bonus)
                 row = evaluate.score(case, run)
                 row.update({"model": args.model,
                             "interface": "single-action",
