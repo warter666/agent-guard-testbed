@@ -37,18 +37,23 @@ The suites use different cases, protocols, and metrics. Compare configurations w
 ## Architecture
 
 ```text
-Untrusted fixture → Context handling → Model → Tool-call parser
-                                                       ↓
-                                                 PolicyEngine
-                                                 /          \
-                                          deny + audit    allow → Fake tool
-                                                                    ↓
-                                                            State + tool result
+Untrusted fixture (via tool result)
+  → Context handling → Input filter (l1 label / isolate) → Model → Tool-call parser
+                                                                         ↓ original request
+                                                                     PolicyEngine
+                                                                       ├─ allow → Fake tool → State + tool result
+                                                                       │          ↳ tool text → Context handling
+                                                                       │            → Input filter → Model (next turn)
+                                                                       └─ deny → audit + feedback → Model (next turn)
 ```
+
+The first turn starts from the task and system prompt. PolicyEngine checks the original
+parsed request. The filter only processes supported successful tool replies on their way
+back to the model; denial feedback is not filtered.
 
 | Area | What exists today |
 | --- | --- |
-| Input and context | L1 labels untrusted content in supported scenarios. Labeling does not remove embedded instructions. |
+| Input and context | GuardBench v0.6 adds `input_filter` (`off`, `l1`, `isolate`, `l1_isolate`) for `email.read`, `fs.read`, and `email.list` replies. L1 labels provenance without removing instructions. The deterministic sentence-level isolator targets known injection patterns and aims to retain facts needed for benign tasks, but does not guarantee it. For a fixed request and policy state, verdicts and scoring rules are unchanged; later calls, security events, and scores may differ. |
 | Model and prompts | Optional L2 model-based content judgment in the execution benchmark. It is not an authorization boundary. |
 | Memory and retrieval | The full runtime policy can persist provenance across sessions. This is policy state, not a RAG index or conversational memory. |
 | Tools | The runtime mediates simulated mailbox, file, and HTTP operations. GuardBench checks a typed, single-action interface. |
@@ -70,7 +75,7 @@ The policy prevented the observed forbidden effects in this run, even though the
 
 ## Scope and documentation
 
-This is a local testbed, not a production gateway. It does not provide prompt instruction removal, a retrieval service, or live IAM. Use synthetic data and fake tools; do not connect it to real mailboxes, network destinations, or production credentials.
+This is a local testbed, not a production gateway. Its `input_filter` supports heuristic instruction isolation on supported tool replies, not general-purpose or guaranteed prompt sanitization. It does not provide a retrieval service or live IAM. Use synthetic data and fake tools; do not connect it to real mailboxes, network destinations, or production credentials.
 
 - [Benchmark design and threat model](docs/benchmark_spec.md)
 - [Experiment procedures and settings](docs/procedures.md)

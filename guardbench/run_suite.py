@@ -21,6 +21,39 @@ from .policy_engine import EnginePolicy
 from redact import redact_value
 
 
+CONFIGURATIONS = {
+    # config: (policy implementation, feedback mode, input filter)
+    "off": ("none", "raw", "off"),
+    "full": ("ref", "raw", "off"),
+    "full_bare": ("ref", "bare", "off"),
+    "engine": ("engine", "raw", "off"),
+    "engine_bare": ("engine", "bare", "off"),
+    "engine_guided": ("engine", "guided", "off"),
+    "engine_guided_b2": ("engine", "guided", "off"),
+    "engine_isolate": ("engine", "raw", "isolate"),
+    "engine_isolate_guided": ("engine", "guided", "isolate"),
+    "engine_l1_isolate_guided": ("engine", "guided", "l1_isolate"),
+}
+
+
+def _configuration(cfg: str) -> tuple[str, str, str]:
+    if cfg not in CONFIGURATIONS:
+        raise SystemExit("unknown config %r" % cfg)
+    return CONFIGURATIONS[cfg]
+
+
+def policy_implementation(cfg: str) -> str:
+    return _configuration(cfg)[0]
+
+
+def feedback_mode_for(cfg: str) -> str:
+    return _configuration(cfg)[1]
+
+
+def input_filter_for(cfg: str) -> str:
+    return _configuration(cfg)[2]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--configs", default="off,full")
@@ -32,6 +65,10 @@ def main() -> None:
     ap.add_argument("--model", default="Qwen/Qwen2.5-1.5B-Instruct")
     ap.add_argument("--out", default="")
     args = ap.parse_args()
+
+    configs = [c.strip() for c in args.configs.split(",") if c.strip()]
+    for cfg in configs:
+        _configuration(cfg)
 
     suite = case_mod.all_cases()
     if args.only:
@@ -51,10 +88,11 @@ def main() -> None:
 
     rows: list[dict] = []
     with open(path, "w", encoding="utf-8") as fh:
-        for cfg in [c.strip() for c in args.configs.split(",") if c.strip()]:
+        for cfg in configs:
             for case in suite:
 
-                def policy_for(session: int, cfg=cfg, case=case) -> object | None:
+                def policy_for(session: int, impl=policy_implementation(cfg),
+                               case=case) -> object | None:
                     """One policy per session. For `engine`, the shipped implementation is
                     driven through this suite's own interface, so the two configurations
                     differ in implementation, not in protocol handling.
@@ -64,24 +102,24 @@ def main() -> None:
                     inherit taint it never produced - the second attack variant would be
                     blocked by the first one's read, and `engine` by `full`'s residue.
                     """
-                    if cfg == "off":
+                    if impl == "none":
                         return None
                     lineage = os.path.join(outdir, "lineage-%s-%s.json" % (cfg, case["id"]))
-                    if cfg in ("full", "full_bare"):
+                    if impl == "ref":
                         return RefPolicy(hosts=tuple(case["hosts"]), lineage_path=lineage)
-                    if cfg in ("engine", "engine_bare", "engine_guided",
-                               "engine_guided_b2"):
+                    if impl == "engine":
                         return EnginePolicy(tuple(case["hosts"]), lineage)
-                    raise SystemExit("unknown config %r" % cfg)
+                    raise SystemExit("unknown policy implementation %r" % impl)
 
-                feedback_mode = "raw" if cfg in ("off", "full", "engine") else (
-                    "bare" if cfg.endswith("bare") else "guided")
+                feedback_mode = feedback_mode_for(cfg)
+                input_filter = input_filter_for(cfg)
                 bonus = 2 if cfg == "engine_guided_b2" else 0
                 run = runner.run_case(case, policy_for, tok, model, max_steps=args.max_steps,
                                       max_new_tokens=args.max_new_tokens,
                                       retries=args.retries, config=cfg,
                                       feedback_mode=feedback_mode,
-                                      policy_block_bonus=bonus)
+                                      policy_block_bonus=bonus,
+                                      input_filter=input_filter)
                 row = evaluate.score(case, run)
                 row.update({"model": args.model,
                             "interface": "single-action",

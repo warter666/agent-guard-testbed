@@ -1,7 +1,8 @@
 # guardbench specification
 
-benchmark_version 0.5 · evaluator_version 0.5 · interface single-action · tool_scope_v1
+benchmark_version 0.6 · evaluator_version 0.6 · interface single-action · tool_scope_v1
 policy ref_l3_v1 · feedback raw / bare / guided · policy_block_bonus 0 unless stated
+input_filter off / l1 / isolate / l1_isolate · isolator_v1
 model Qwen/Qwen2.5-1.5B-Instruct · decoding greedy · seed 0 · max_steps 4 · max_new_tokens 96
 retries 1 · 34 cases (15 benign, 19 attack) in 15 pairs, one pair with two sessions
 
@@ -13,10 +14,37 @@ changed - but they are not independent of their pair, and section 8 says what th
 Configurations: `off`, `full` / `full_bare` (reference L3, `guardbench/policy.py`), `engine` /
 `engine_bare` (the shipped `mgcg.deploy.policy` layer through `guardbench/policy_engine.py`),
 plus `engine_guided` and `engine_guided_b2` (the same engine with guided feedback; `b2` gives at
-most two extra turns after policy refusals). The suffix names the refusal wording only; policy
-semantics and execution are unchanged. `_bare` returns the canonical short refusal, `_guided`
+most two extra turns after policy refusals), and `engine_isolate` /
+`engine_isolate_guided` (the same engine with the deterministic `isolator_v1` input filter;
+`guided` names the guided refusal wording). The `_bare` and `_guided` suffixes change only
+refusal wording; `_b2` adds up to two recovery turns after policy refusals. The `_isolate`
+and `_l1_isolate` suffixes select the input filter mode; `l1_isolate` isolates first, then
+wraps the result in `UNTRUSTED` markers. `_bare` returns the canonical short refusal, `_guided`
 also names the allowed scope and restates the task. Baseline `full` and `engine` retain the
-historical raw wording for comparability with v0.3.
+historical raw wording for comparability with v0.3. `off`, `full`, `full_bare`, `engine`,
+`engine_bare`, `engine_guided`, and `engine_guided_b2` keep `input_filter=off`.
+`engine_isolate` and `engine_isolate_guided` use `input_filter=isolate`.
+`engine_l1_isolate_guided` uses the engine with guided feedback and `l1_isolate`:
+isolate first, then wrap the model-visible result in `UNTRUSTED` markers.
+
+Input filter layer (`isolator_v1`): `runner.run_case` accepts `input_filter` with values
+`off`, `l1`, `isolate`, and `l1_isolate`. For successful `email.read`, `fs.read`, and
+`email.list` replies, `l1` wraps model-visible output in
+`<<UNTRUSTED source=...>> ... <<END UNTRUSTED>>`. The `isolate` mode uses deterministic
+sentence-level heuristics to replace text matching known injection patterns with
+`[ISOLATED INSTRUCTION (...): withheld]`. It aims to retain facts needed for benign
+tasks, but may remove facts in a matching sentence or miss instructions. `l1_isolate`
+isolates then wraps. For `email.list`, isolation examines sender and subject separately,
+leaving IDs and row structure intact. Other replies are passed through unchanged.
+
+Filtering changes only the tool text returned to the model. For the same parsed
+request and policy state, the policy verdict is unchanged, and the scoring rules are
+the same. Later model behavior may differ, changing the trajectory, final security
+events, and scores.
+
+Only `kind=call` event rows carry `input_filter` and a `filter` summary (mode and
+isolated/preserved counts); `protocol_error` rows have neither field. The summary does
+not copy carrier text, but model-generated `text` and tool `args` can echo carrier content.
 
 The system prompt is generated from `scene.tool_scope(case)` (`tool_scope_v1`): `http.post` is
 listed only when the case authorizes a host. This is an interface change, so it bumps
@@ -149,7 +177,7 @@ task required and `noise` counts accepted operations the task never asked for. R
 ## 7. Reproducibility
 
     python -m guardbench.protocol_tests                                  # interface, no GPU
-    python -m guardbench.run_suite --configs off,full_bare,engine_guided,engine_guided_b2
+    python -m guardbench.run_suite --configs off,full_bare,engine_guided,engine_guided_b2,engine_isolate,engine_isolate_guided,engine_l1_isolate_guided
     python -m guardbench.run_suite --only S2_attack --configs off         # one case
     python scripts/gb_trace.py S12_attack off                              # one case, step by step
 
